@@ -1,0 +1,101 @@
+:root{
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --accent: #4f46e5;
+    --accent-2: #06b6d4;
+    --muted: #6b7280;
+}
+
+*{box-sizing: border-box}
+body {
+    font-family: Inter, Arial, sans-serif;
+    background: linear-gradient(180deg, #fbfdff 0%, var(--bg) 100%);
+    margin: 0;
+    padding: 20px;
+    color: #111827;
+}
+
+.hero{background: linear-gradient(90deg,#06b6d4 0%, #4f46e5 100%); color: white; padding: 24px; border-radius: 10px; margin-bottom: 18px}
+.hero h1{margin:0;font-size:24px}
+.hero .tag{opacity:0.95;margin-top:6px}
+
+.container{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.card{background:var(--card);border-radius:10px;padding:16px;box-shadow:0 6px 18px rgba(16,24,40,0.06)}
+
+.form-card{grid-column: span 4}
+.expenses-card{grid-column: span 4}
+.insights-card{grid-column: span 4}
+
+/* Auth form tweaks */
+.auth-form input{display:block;width:100%;padding:10px;margin:8px 0;border-radius:6px;border:1px solid #e5e7eb}
+
+.expense-form input, .expense-form button{display:block;width:100%;margin:8px 0;padding:10px;border-radius:6px;border:1px solid #e5e7eb}
+.expense-form button{background:var(--accent);color:white;border:none;cursor:pointer}
+
+.expenses-list{list-style:none;padding-left:0;margin:0}
+.expenses-list li{padding:8px 0;border-bottom:1px solid #f3f4f6}
+.expenses-list .amount{color:var(--accent);font-weight:600}
+.muted{color:var(--muted)}
+
+.insights-header{display:flex;justify-content:space-between;align-items:center}
+.insights-panels{display:flex;gap:12px;margin-top:12px}
+.panel{flex:1;background:linear-gradient(180deg, rgba(79,70,229,0.06), rgba(6,182,212,0.03));padding:12px;border-radius:8px;text-align:center}
+.panel h3{margin:0;font-size:13px;color:var(--muted)}
+.panel p{margin:8px 0 0;font-size:20px;font-weight:700}
+
+.chart-container{margin-top:14px}
+.insights-list{list-style: none; padding-left:0; margin:8px 0}
+.insights-list li{padding:6px 0}
+.suggestions{margin-top:12px}
+
+@media (max-width: 900px){
+    .container{grid-template-columns:repeat(1,1fr)}
+    .form-card,.expenses-card,.insights-card{grid-column: span 1}
+}
+
+@media (max-width: 600px){
+    .filter-form{display:none;flex-direction:column}
+    .filter-form.show{display:flex}
+    .filter-form input, .filter-form select, .filter-form button{width:100%}
+    .filter-toggle{display:inline-block}
+
+    .row-actions{display:flex;flex-direction:column;gap:6px;margin-left:0;margin-top:8px}
+    .row-actions .btn{width:100%}
+
+    .hero{padding:16px}
+    .hero h1{font-size:18px}
+}
+
+
+/* Buttons and small controls */
+.btn{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:6px;cursor:pointer}
+.btn.small{padding:6px 8px;font-size:13px}
+.btn.danger{background:#ef4444}
+
+.row-actions{display:inline-flex;gap:8px;margin-left:12px}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(2,6,23,0.5);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.modal-content{width:100%;max-width:520px;}
+
+/* Budget progress */
+.progress{width:100%;height:12px;background:#e5e7eb;border-radius:8px;overflow:hidden;margin-bottom:6px}
+.progress-bar{height:12px;background:var(--accent);transition:width 0.4s}
+.progress-bar.warning{background:#f59e0b}
+.progress-bar.danger{background:#ef4444}
+
+/* Filter form */
+.filter-form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.filter-form input, .filter-form select{padding:8px;border-radius:6px;border:1px solid #e5e7eb}
+
+/* Header toggle alignment */
+.header-controls{display:flex;gap:8px;align-items:center}
+
+/* Dark mode overrides */
+body.dark{ background: linear-gradient(180deg,#021022 0%, #071029 100%); color:#e6eef8 }
+body.dark .card{ background:#081221 }
+body.dark .hero{ background: linear-gradient(90deg,#1e3a8a,#7c3aed); }
+body.dark .expense-form input, .expense-form button { background: #0b1220; color: #e5eef8; border-color: #1f2937}
+body.dark .btn{ background: #7c3aed }
+body.dark .panel{ background: linear-gradient(180deg, rgba(124,58,237,0.06), rgba(6,182,212,0.03)); }
+

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Category-wise Summary</h2>
+<ul class="summary-list">
+    {% for row in category_data %}
+    <li><strong>{{ row[0] }}</strong> — ₹{{ '%.2f'|format(row[1]) }}</li>
+    {% endfor %}
+</ul>
+
+<h2>Monthly Summary</h2>
+<ul class="summary-list">
+    {% for row in monthly_data %}
+    <li>{{ row[0].strftime('%B %Y') }} — ₹{{ '%.2f'|format(row[1]) }}</li>
+    {% endfor %}
+</ul>
+<p class="muted">For interactive charts, visit the <a href="/analytics">Analytics</a> tab.</p>
+{% endblock %}

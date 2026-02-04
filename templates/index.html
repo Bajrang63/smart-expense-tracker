@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Expense Tracker</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<header class="hero">
+    <h1>🔥 Smart Expense Tracker</h1>
+    <p class="tag">Smart Spending Insight Engine (Rule-Based AI Logic)</p>
+    <button id="toggleTheme" class="btn small" title="Toggle theme">🌙</button>
+</header>
+
+<main class="container">
+    <section class="card form-card">
+        <h2>Add Expense</h2>
+        <p class="muted">Keep your dashboard clean — use the quick add button.</p>
+        <div style="display:flex;gap:8px">
+            <button class="btn" onclick="openAddModal()">+ Add Expense</button>
+            <button class="btn small" onclick="openEditModal('new')">Bulk</button>
+        </div>
+    </section>
+
+    <!-- Add Expense Modal -->
+    <div id="addModal" class="modal" style="display:none;">
+      <div class="modal-content card">
+        <h3>Add Expense</h3>
+        <form id="addForm" method="POST" action="/add_expense">
+          <input type="number" name="amount" step="0.01" placeholder="Amount" required>
+          <input type="text" name="category" placeholder="Category" required>
+          <input type="date" name="date" required>
+          <input type="text" name="note" placeholder="Note">
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn">Add</button>
+            <button type="button" class="btn" onclick="closeAddModal()">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <section class="card expenses-card">
+        <div class="expenses-header" style="display:flex;justify-content:space-between;align-items:center">
+            <h2>Your Expenses</h2>
+            <button class="btn small filter-toggle" onclick="toggleFilters()" style="display:none">Filters</button>
+        </div>
+        <form id="filterForm" method="GET" action="/dashboard" class="filter-form">
+            <input type="text" name="q" placeholder="Search notes or category" value="{{filters.q}}">
+            <select name="category">
+                <option value="">All categories</option>
+                {% for cat in categories %}
+                <option value="{{cat}}" {% if filters.category==cat %}selected{% endif %}>{{cat}}</option>
+                {% endfor %}
+            </select>
+            <input type="date" name="date_from" value="{{filters.date_from}}">
+            <input type="date" name="date_to" value="{{filters.date_to}}">
+            <input type="number" step="0.01" name="min_amount" placeholder="Min" value="{{filters.min_amount}}">
+            <input type="number" step="0.01" name="max_amount" placeholder="Max" value="{{filters.max_amount}}">
+            <button type="submit" class="btn small">Filter</button>
+            <button type="button" class="btn small" onclick="clearFilters()">Clear</button>
+        </form>
+
+        <ul class="expenses-list">
+            {% for e in expenses %}
+            <li>
+                <span class="muted">{{e.date}}</span>
+                <strong>{{e.category}}</strong>
+                — <span class="amount">₹{{'%.2f'|format(e.amount)}}</span>
+                <div class="row-actions">
+                    <button class="btn small" onclick="openEditModal({{e.id}})">Edit</button>
+                    <button class="btn small danger" onclick="deleteExpense({{e.id}})">Delete</button>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <section class="card insights-card">
+        <div class="insights-header">
+            <h2>Smart Insights</h2>
+            <div>
+                <button id="refreshInsights">Refresh</button>
+                <button id="exportCSV" onclick="window.location='/export.csv'">Export CSV</button>
+            </div>
+        </div>
+
+        <div class="budget-panel panel" style="margin-top:12px">
+            <h3>Monthly Budget</h3>
+            <p id="budgetAmount">—</p>
+            <div class="progress"><div id="budgetBar" class="progress-bar" style="width:0%"></div></div>
+            <p id="budgetRemaining">—</p>
+            <form id="budgetForm" method="POST" action="/set_budget" style="margin-top:8px;display:flex;gap:8px">
+                <input type="number" step="0.01" name="monthly_budget" placeholder="Set monthly budget">
+                <button class="btn" type="submit">Save</button>
+            </form>
+        </div>
+
+        <div class="insights-panels">
+            <div class="panel">
+                <h3>Total This Month</h3>
+                <p id="totalCurrent">—</p>
+            </div>
+            <div class="panel">
+                <h3>Change vs Last Month</h3>
+                <p id="percentChange">—</p>
+            </div>
+            <div class="panel">
+                <h3>Top Overspending</h3>
+                <ul id="topOver" class="insights-list"></ul>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="categoryChart"></canvas>
+            <canvas id="trendChart" style="margin-top:16px;max-height:220px"></canvas>
+        </div>
+
+        <div class="suggestions card">
+            <h3>Suggestions</h3>
+            <ul id="suggestionsList" class="insights-list"></ul>
+        </div>
+    </section>
+</main>
+
+<!-- Edit modal -->
+<div id="editModal" class="modal" style="display:none;">
+  <div class="modal-content card">
+    <h3>Edit Expense</h3>
+    <form id="editForm" method="POST">
+      <input type="number" name="amount" step="0.01" placeholder="Amount" required>
+      <input type="text" name="category" placeholder="Category" required>
+      <input type="date" name="date" required>
+      <input type="text" name="note" placeholder="Note">
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button type="submit" class="btn">Save</button>
+        <button type="button" class="btn" onclick="closeEditModal()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const ctx = document.getElementById('categoryChart').getContext('2d');
+let categoryChart = null;
+
+async function getInsights(){
+    const res = await fetch('/insights');
+    const data = await res.json();
+    if(data.need_more_data){
+        document.getElementById('totalCurrent').innerText = 'Add more expenses to get insights';
+        document.getElementById('percentChange').innerText = '';
+        document.getElementById('topOver').innerHTML = '';
+        document.getElementById('suggestionsList').innerHTML = '';
+        if(categoryChart) { categoryChart.destroy(); categoryChart = null; }
+        return;
+    }
+
+    document.getElementById('totalCurrent').innerText = '₹' + (data.total_current || 0).toFixed(2);
+    document.getElementById('percentChange').innerText = data.percent_change === null ? '—' : (data.percent_change > 0 ? '🔺 ' : '🔻 ') + Math.abs(data.percent_change) + '%';
+
+    // Top overspending
+    const topEl = document.getElementById('topOver');
+    topEl.innerHTML = '';
+    if(data.top_over && data.top_over.length){
+        data.top_over.forEach(t => {
+            const li = document.createElement('li');
+            li.innerText = `${t.category} — ₹${t.current.toFixed(2)} (+${t.percent_change}%)`;
+            topEl.appendChild(li);
+        })
+    } else {
+        topEl.innerHTML = '<li>None detected — good job!</li>';
+    }
+
+    // Suggestions
+    const sugEl = document.getElementById('suggestionsList');
+    sugEl.innerHTML = '';
+    (data.suggestions || []).forEach(s => {
+        const li = document.createElement('li');
+        li.innerText = s;
+        sugEl.appendChild(li);
+    });
+
+    // Budget UI
+    document.getElementById('budgetAmount').innerText = data.budget ? '₹' + (data.budget).toFixed(2) : 'Not set';
+    const budgetBar = document.getElementById('budgetBar');
+    const budgetUsed = data.budget_used_percent || 0;
+    budgetBar.style.width = Math.min(100, budgetUsed) + '%';
+    budgetBar.className = 'progress-bar ' + (data.budget_alert === 'danger' ? 'danger' : (data.budget_alert === 'warning' ? 'warning' : ''));
+    document.getElementById('budgetRemaining').innerText = 'Remaining: ₹' + (data.budget_remaining || 0).toFixed(2);
+
+    // Chart
+    const labels = data.chart.labels || [];
+    const values = data.chart.values || [];
+    if(categoryChart) categoryChart.destroy();
+    categoryChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: values,
+                backgroundColor: ['#ff6384','#36a2eb','#ffcd56','#4bc0c0','#9966ff','#ff9f40']
+            }]
+        },
+        options: {plugins: {legend: {position: 'bottom'}}}
+    });
+
+    // Also refresh the month-over-month trend
+    fetchTrend();
+}
+
+// Trend chart (month-over-month)
+const trendCtx = document.getElementById('trendChart')?.getContext('2d');
+let trendChart = null;
+async function fetchTrend(){
+    try{
+        const res = await fetch('/expenses_data' + window.location.search);
+        const json = await res.json();
+        if(!trendCtx) return;
+        if(trendChart) trendChart.destroy();
+        trendChart = new Chart(trendCtx, {
+            type: 'bar',
+            data: {labels: json.labels, datasets:[{label:'Total', data: json.values, backgroundColor:'#36a2eb'}]},
+            options: {plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}
+        });
+    }catch(e){console.error('Trend fetch failed',e)}
+}
+
+document.getElementById('refreshInsights').addEventListener('click', getInsights);
+document.getElementById('exportCSV')?.addEventListener('click', ()=>{ window.location='/export.csv' });
+
+// Dark/Light mode
+const themeToggle = document.getElementById('toggleTheme');
+function applyTheme(){
+    const t = localStorage.getItem('theme') || 'light';
+    if(t === 'dark'){ document.body.classList.add('dark'); themeToggle.innerText = '☀️'; }
+    else { document.body.classList.remove('dark'); themeToggle.innerText = '🌙'; }
+}
+themeToggle?.addEventListener('click', ()=>{ const cur = localStorage.getItem('theme') || 'light'; localStorage.setItem('theme', cur === 'light' ? 'dark' : 'light'); applyTheme(); });
+applyTheme();
+
+function clearFilters(){ window.location = '/dashboard' }
+
+function toggleFilters(){
+    const f = document.getElementById('filterForm');
+    if(!f) return;
+    if(f.classList.contains('show')) f.classList.remove('show');
+    else f.classList.add('show');
+}
+
+function updateFilterToggle(){
+    const ft = document.querySelector('.filter-toggle');
+    const f = document.getElementById('filterForm');
+    if(!ft || !f) return;
+    if(window.innerWidth <= 600){
+        ft.style.display = 'inline-block';
+        f.classList.remove('show');
+    } else {
+        ft.style.display = 'none';
+        f.classList.remove('show');
+    }
+}
+window.addEventListener('resize', updateFilterToggle);
+updateFilterToggle();
+
+// Edit/Delete handlers
+async function openEditModal(id){
+    const res = await fetch(`/expense/${id}`);
+    if(!res.ok){ alert('Cannot fetch expense'); return; }
+    const data = await res.json();
+    const form = document.getElementById('editForm');
+    form.amount.value = data.amount;
+    form.category.value = data.category;
+    form.date.value = data.date;
+    form.note.value = data.note || '';
+    form.action = '/edit_expense/' + id;
+    document.getElementById('editModal').style.display = 'block';
+}
+
+function closeEditModal(){ document.getElementById('editModal').style.display = 'none'; }
+
+function openAddModal(){ document.getElementById('addModal').style.display = 'flex'; }
+function closeAddModal(){ document.getElementById('addModal').style.display = 'none'; }
+
+async function deleteExpense(id){
+    if(!confirm('Delete this expense?')) return;
+    const res = await fetch(`/delete_expense/${id}`, {method: 'POST'});
+    if(res.redirected) { window.location = res.url; return; }
+    if(res.ok) location.reload();
+    else { const txt = await res.text(); alert('Failed to delete: ' + txt); }
+}
+
+// Auto load insights on page open
+getInsights();
+</script>
+
+</body>
+</html>

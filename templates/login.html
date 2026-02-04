@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login — Expense Tracker</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="hero">
+    <h1>🔥 Smart Expense Tracker</h1>
+    <p class="tag">Manage your spending — Login</p>
+</header>
+<main class="container">
+    <section class="card form-card" style="margin:auto;max-width:420px;grid-column:span 12">
+        <h2>Login</h2>
+        <form method="POST" class="auth-form">
+            <input name="email" placeholder="Email" required>
+            <input name="password" type="password" placeholder="Password" required>
+            <div style="display:flex;gap:8px">
+                <button class="btn" style="flex:1">Login</button>
+                <a href="/register" class="btn" style="flex:1;text-align:center;display:inline-block;background:#06b6d4">Register</a>
+            </div>
+        </form>
+    </section>
+</main>
+
+<!-- Error modal (shown when login fails) -->
+<div id="errorModal" class="modal" style="display:none;">
+  <div class="modal-content card">
+    <h3 style="color:#ef4444">Login Error</h3>
+    <p id="errMsg">An error occurred.</p>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+      <button class="btn" onclick="closeErrorModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Show error modal when server provided an error message
+const errorMsg = {{ error|tojson }};
+function showErrorModal(msg){
+  const m = document.getElementById('errorModal');
+  document.getElementById('errMsg').innerText = msg;
+  m.style.display = 'flex';
+}
+function closeErrorModal(){ document.getElementById('errorModal').style.display = 'none'; }
+window.addEventListener('click', function(e){
+  const m = document.getElementById('errorModal');
+  if(e.target === m) closeErrorModal();
+});
+window.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeErrorModal(); });
+if(errorMsg){ showErrorModal(errorMsg); }
+</script>
+
+</body>
+</html>

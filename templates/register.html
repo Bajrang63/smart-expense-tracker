@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Register — Expense Tracker</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="hero">
+    <h1>🔥 Smart Expense Tracker</h1>
+    <p class="tag">Create an account to track spending</p>
+</header>
+<main class="container">
+  <section class="card form-card" style="grid-column: span 6;">
+    <h2>Why join?</h2>
+    <ul>
+      <li>Track spending by category</li>
+      <li>Smart Insights & Alerts</li>
+      <li>Export CSV reports</li>
+      <li>Budget & Notifications</li>
+    </ul>
+    <p class="muted">Personalize your experience by setting a monthly budget during signup.</p>
+  </section>
+
+  <section class="card form-card" style="margin:auto;max-width:420px;grid-column:span 6;">
+    <h2>Register</h2>
+    {% if error %}
+      <div class="panel" style="background:linear-gradient(180deg, rgba(239,68,68,0.06), rgba(239,68,68,0.03)); color:#b91c1c">{{ error }}</div>
+    {% endif %}
+    <form method="POST" class="auth-form">
+      <input name="name" placeholder="Full name" required>
+      <input name="email" placeholder="Email" required>
+      <input name="password" type="password" placeholder="Password" required>
+      <input name="confirm" type="password" placeholder="Confirm password" required>
+      <input name="monthly_budget" type="number" step="0.01" placeholder="Monthly budget (optional)">
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn" style="flex:1">Register</button>
+        <a href="/" class="btn" style="flex:1;text-align:center;display:inline-block;background:#06b6d4">Back</a>
+      </div>
+    </form>
+  </section>
+</main>
+</body>
+</html>
